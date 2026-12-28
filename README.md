@@ -31,6 +31,18 @@ D3D12 폴더와 supermegabaseball 파일이 보이는 곳에 풀면 됩니다. `
 ![게임 폴더의 파일 목록](images/3-game-folder.png)
 
 ### 4. `SMB4_Korean_Patch.exe`를 실행해 설치합니다
+압축을 푼 폴더에서 SMB4_Korean_Patch를 두 번 클릭합니다.
+
+![압축을 푼 폴더에서 SMB4_Korean_Patch를 두 번 클릭합니다.](images/4a-run-installer.png)
+
+"Windows의 PC 보호" 창이 뜨면 "추가 정보"를 누릅니다. 서명이 없는 프로그램이라 나오는 경고이며, 뜨지 않으면 넘어가세요.
+
+![Windows의 PC 보호 창이 뜨면 추가 정보를 누릅니다.](images/4b-smartscreen-more-info.png)
+
+앱 이름이 SMB4_Korean_Patch.exe인지 확인하고 "실행"을 누릅니다.
+
+![앱 이름이 SMB4_Korean_Patch.exe인지 확인하고 실행을 누릅니다.](images/4c-smartscreen-run.png)
+
 게임 폴더는 자동으로 찾습니다. "한국어 패치 설치"를 누르면 원본을 백업한 뒤 설치합니다.
 
 ![한국어 패치 설치 프로그램](images/4-installer.png)
