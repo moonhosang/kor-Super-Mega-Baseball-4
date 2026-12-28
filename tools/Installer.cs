@@ -1,0 +1,81 @@
+// Super Mega Baseball 4 한국어 패치 설치기 (.NET Framework 4, 추가 설치 불필요)
+using System;using System.Collections.Generic;using System.Drawing;using System.IO;using System.IO.Compression;using System.Linq;using System.Reflection;using System.Security.Cryptography;using System.Text;using System.Text.RegularExpressions;using System.Threading;using System.Threading.Tasks;using System.Windows.Forms;using Microsoft.Win32;
+[assembly:AssemblyTitle("Super Mega Baseball 4 Korean Patch")][assembly:AssemblyVersion("1.0.0.0")]
+class Patch{
+  const string BK="KoreanPatch_Backup"; string game,assets,bak; Action<string,int> log;
+  public Patch(string g,Action<string,int> l){game=g;assets=Path.Combine(g,"D3D12","assets");bak=Path.Combine(g,BK);log=l;}
+  public static bool Valid(string g){return !string.IsNullOrEmpty(g)&&File.Exists(Path.Combine(g,"D3D12","assets","Root.mt"))&&File.Exists(Path.Combine(g,"D3D12","assets","localization","localization.ja-JP.mt"));}
+  public static bool Running(){return System.Diagnostics.Process.GetProcessesByName("supermegabaseball").Length>0;}
+  static byte[] Inflate(byte[] b){using(var i=new DeflateStream(new MemoryStream(b),CompressionMode.Decompress))using(var o=new MemoryStream()){i.CopyTo(o,1<<20);return o.ToArray();}}
+  static byte[] Deflate(byte[] b,CompressionLevel l){var o=new MemoryStream();using(var d=new DeflateStream(o,l,true))d.Write(b,0,b.Length);return o.ToArray();}
+  static string Sha(byte[] b){using(var s=SHA256.Create())return BitConverter.ToString(s.ComputeHash(b)).Replace("-","").ToLower();}
+  static uint U(byte[] b,int o){return BitConverter.ToUInt32(b,o);} static void P(byte[] b,int o,int v){BitConverter.GetBytes(v).CopyTo(b,o);}
+  static int VI(byte[] b,ref int p){int v=0,s=0;while(true){int c=b[p++];v|=(c&127)<<s;s+=7;if(c<128)return v;}}
+  static void VO(List<byte> o,int v){while(v>127){o.Add((byte)(v&127|128));v>>=7;}o.Add((byte)v);}
+  const int ENT=0x9a5;
+  class Loc{public int n,osz,asz,afs,tot,fx,pool,tend;public int[] K,V;public byte[] mid;public byte[] d;
+    public byte[] Str(int o){int e=pool+o;while(d[e]!=0)e++;var r=new byte[e-pool-o];Buffer.BlockCopy(d,pool+o,r,0,r.Length);return r;}
+    public Loc(byte[] x){d=x;n=(int)U(d,0x929);osz=(int)U(d,0x931);asz=(int)U(d,0x935);afs=(int)U(d,0x14);tot=(int)U(d,0x38);fx=ENT+tot;pool=ENT+osz;int p=fx+27;K=new int[n];V=new int[n];for(int i=0;i<n;i++)K[i]=VI(d,ref p);mid=new[]{d[p],d[p+1]};p+=2;for(int i=0;i<n;i++)V[i]=VI(d,ref p);tend=p;}
+  }
+  class BC:IComparer<byte[]>{public int Compare(byte[] a,byte[] b){int n=Math.Min(a.Length,b.Length);for(int i=0;i<n;i++)if(a[i]!=b[i])return a[i]-b[i];return a.Length-b.Length;}}
+  static byte[] Build(Loc r,byte[][] vals){
+    var off=new SortedDictionary<byte[],int>(new BC());var keys=r.K.Select(k=>r.Str(k)).ToArray();foreach(var k in keys)off[k]=0;foreach(var v in vals)off[v]=0;
+    var P0=new MemoryStream();foreach(var s in off.Keys.ToArray()){off[s]=(int)P0.Length;P0.Write(s,0,s.Length);P0.WriteByte(0);if((P0.Length&1)==1)P0.WriteByte(0);}
+    while(((P0.Length-r.asz)%8)!=0)P0.WriteByte(0);
+    var t=new List<byte>();foreach(var k in keys)VO(t,off[k]);t.AddRange(r.mid);foreach(var v in vals)VO(t,off[v]);
+    int old=r.tend-(r.fx+27),pl=(int)P0.Length;var o=new MemoryStream();o.Write(r.d,0,r.pool);P0.WriteTo(o);o.Write(r.d,r.pool+r.asz,r.fx-r.pool-r.asz+27);o.Write(t.ToArray(),0,t.Count);o.Write(r.d,r.tend,r.d.Length-r.tend);
+    var b=o.ToArray();P(b,0x14,r.afs+t.Count-old);P(b,0x38,r.tot+pl-r.asz);P(b,0x92d,r.osz+pl);P(b,0x935,pl);return b;}
+  static byte[] RB(BinaryReader r){int n=r.ReadInt32();return r.ReadBytes(n);}
+  // 원본: 백업이 있으면 백업, 없으면 게임 파일
+  byte[] Orig(string rel){string b=Path.Combine(bak,rel);return File.ReadAllBytes(File.Exists(b)?b:Path.Combine(assets,rel));}
+  void Put(string rel,byte[] data){string dst=Path.Combine(assets,rel),b=Path.Combine(bak,rel);if(!File.Exists(b)){Directory.CreateDirectory(Path.GetDirectoryName(b));string bt=b+".tmp";File.Copy(dst,bt,true);File.Move(bt,b);}string t=dst+".kotmp";File.WriteAllBytes(t,data);File.Copy(t,dst,true);File.Delete(t);}
+  public void Install(){
+    byte[] pay;using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("payload"))using(var m=new MemoryStream()){s.CopyTo(m);pay=Inflate(m.ToArray());}
+    var r=new BinaryReader(new MemoryStream(pay));string hr=Encoding.ASCII.GetString(RB(r)),hj=Encoding.ASCII.GetString(RB(r)),he=Encoding.ASCII.GetString(RB(r));
+    string L="localization\\localization.";
+    log("게임 파일을 확인하는 중...",2);
+    // 게임이 업데이트되어 현재 파일이 새 원본이면, 오래된 백업 대신 현재 파일을 사용
+    foreach(var x in new[]{new[]{"Root.mt",hr},new[]{L+"ja-JP.mt",hj}}){string b=Path.Combine(bak,x[0]);if(File.Exists(b)&&Sha(File.ReadAllBytes(b))!=x[1]&&Sha(File.ReadAllBytes(Path.Combine(assets,x[0])))==x[1])File.Delete(b);}
+    byte[] root=Orig("Root.mt"),ja=Orig(L+"ja-JP.mt"),en=Orig(L+"en-US.mt");
+    if(Sha(root)!=hr||Sha(ja)!=hj||Sha(en)!=he)throw new Exception("게임 파일이 이 패치가 지원하는 버전과 다릅니다.\n\nSteam에서 '게임 파일 무결성 검사'를 실행한 뒤 다시 시도하세요. 그래도 같은 메시지가 나오면 게임이 업데이트된 것이므로 새 패치가 필요합니다.\n\n아무 파일도 변경하지 않았습니다.");
+    log("한국어 텍스트를 만드는 중...",6);
+    var J=new Loc(Inflate(ja));var E=new Loc(Inflate(en));int n=r.ReadInt32();if(n!=J.n||n!=E.n)throw new Exception("텍스트 개수가 다릅니다.");
+    var vals=new byte[n][];for(int i=0;i<n;i++)vals[i]=r.ReadByte()==1?RB(r):E.Str(E.V[i]);
+    byte[] loc=Deflate(Build(J,vals),CompressionLevel.Optimal);
+    log("한글 폰트를 만드는 중...",10);
+    byte[] R=Inflate(root);int c=r.ReadInt32();for(int i=0;i<c;i++){int o=r.ReadInt32();var d=RB(r);d.CopyTo(R,o);}
+    byte[] rootN=Deflate(R,CompressionLevel.Optimal);R=null;
+    var tiles=new List<KeyValuePair<string,byte[]>>();c=r.ReadInt32();for(int i=0;i<c;i++){string nm=Encoding.UTF8.GetString(RB(r));tiles.Add(new KeyValuePair<string,byte[]>(nm,RB(r)));}
+    var over=new Dictionary<string,byte[][]>();c=r.ReadInt32();for(int i=0;i<c;i++){string nm=Encoding.UTF8.GetString(RB(r)).Replace('/','\\');over[nm]=new[]{RB(r),RB(r)};}
+    log("폰트를 설치하는 중...",15);
+    int done=0;foreach(var t in tiles){string rel="gui\\baseball\\fonts\\sdf\\"+t.Key;var d=Inflate(Orig(rel));if(d.Length<16384+2000)throw new Exception("폰트 파일 형식이 다릅니다: "+t.Key);Buffer.BlockCopy(t.Value,0,d,d.Length-16384,16384);Put(rel,Deflate(d,CompressionLevel.Optimal));if(++done%50==0)log("폰트를 설치하는 중... "+done+"/"+tiles.Count,15+done*25/tiles.Count);}
+    string atl=Path.Combine(assets,"gui\\baseball\\ImageAtlases");var fs=Directory.GetFiles(atl,"*.stream",SearchOption.AllDirectories).Where(f=>f.Substring(atl.Length).Contains("JP")).ToArray();done=0;
+    Parallel.ForEach(fs,new ParallelOptions{MaxDegreeOfParallelism=Math.Max(1,Math.Min(4,Environment.ProcessorCount/2))},f=>{
+      string sub=f.Substring(atl.Length+1),rel="gui\\baseball\\ImageAtlases\\"+sub,e=Path.Combine(atl,sub.Replace("JP",""));
+      if(File.Exists(e)){var d=Inflate(Orig(rel));var x=Inflate(File.ReadAllBytes(e));int a=(int)U(d,80),b=(int)U(x,80);
+        if(a==b&&a>0&&a<d.Length&&b<x.Length){Buffer.BlockCopy(x,x.Length-b,d,d.Length-a,a);byte[][] ov;if(over.TryGetValue(sub,out ov)){int st=d.Length-a;for(int i=0;i<ov[0].Length/4;i++)Buffer.BlockCopy(ov[1],i*16,d,st+BitConverter.ToInt32(ov[0],i*4)*16,16);}
+          Put(rel,Deflate(d,CompressionLevel.Optimal));}}
+      int k=Interlocked.Increment(ref done);log("도움말 이미지를 설치하는 중... "+k+"/"+fs.Length,40+k*52/fs.Length);});
+    log("마무리하는 중...",95);Put("Root.mt",rootN);Put(L+"ja-JP.mt",loc);
+    log("설치 완료",100);}
+  public bool HasBackup{get{return Directory.Exists(bak);}}
+  public void Restore(){if(!HasBackup)throw new Exception("백업이 없습니다. 패치가 설치되지 않은 상태입니다.");var f=Directory.GetFiles(bak,"*",SearchOption.AllDirectories).Where(x=>!x.EndsWith(".tmp")).ToArray();int i=0;foreach(var x in f){File.Copy(x,Path.Combine(assets,x.Substring(bak.Length+1)),true);i++;if(i%40==0)log("원본을 복원하는 중... "+i+"/"+f.Length,i*100/f.Length);}Directory.Delete(bak,true);log("원본 복원 완료",100);}
+}
+class Win:Form{
+  TextBox path=new TextBox();Label st=new Label();ProgressBar bar=new ProgressBar();Button ins=new Button(),res=new Button(),br=new Button();
+  static string Find(){var l=new List<string>();foreach(var k in new[]{@"HKEY_CURRENT_USER\Software\Valve\Steam|SteamPath",@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam|InstallPath"}){var s=k.Split('|');var v=Registry.GetValue(s[0],s[1],null) as string;if(v!=null)l.Add(v.Replace('/','\\'));}
+    foreach(var s in l.ToArray()){string f=Path.Combine(s,"steamapps","libraryfolders.vdf");if(File.Exists(f))foreach(Match m in Regex.Matches(File.ReadAllText(f),"\"path\"\\s+\"([^\"]+)\""))l.Add(m.Groups[1].Value.Replace("\\\\","\\"));}
+    l.Insert(0,"");foreach(var s in l){string g=s==""?AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'):Path.Combine(s,"steamapps","common","Super Mega Baseball 4");if(Patch.Valid(g))return g;}return "";}
+  Win(){Text="Super Mega Baseball 4 한국어 패치 1.0";Font=new Font("맑은 고딕",9.5f);AutoScaleMode=AutoScaleMode.None;Font=new Font("맑은 고딕",15f,FontStyle.Regular,GraphicsUnit.Pixel);ClientSize=new Size(560,250);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+    var a=new Label{Text="게임 설치 폴더",Location=new Point(16,16),AutoSize=true};path.SetBounds(16,40,440,26);path.Text=Find();br.Text="찾기...";br.SetBounds(464,39,80,27);
+    var b=new Label{Text="설치 후 Steam에서 게임 우클릭 > 속성 > 일반 > 언어를\n'일본어(日本語)'로 바꾸면 한국어로 나옵니다.",Location=new Point(16,76),Size=new Size(530,48)};
+    st.SetBounds(16,130,530,22);st.Text=path.Text==""?"게임 폴더를 찾지 못했습니다. '찾기'로 지정하세요.":"준비됐습니다.";bar.SetBounds(16,154,528,20);ins.Text="한국어 패치 설치";ins.SetBounds(16,192,260,40);res.Text="원본으로 복원";res.SetBounds(284,192,260,40);
+    Controls.AddRange(new Control[]{a,path,br,b,st,bar,ins,res});
+    br.Click+=(s,e)=>{using(var d=new FolderBrowserDialog{Description="Super Mega Baseball 4 폴더를 선택하세요"})if(d.ShowDialog()==DialogResult.OK)path.Text=d.SelectedPath;};
+    ins.Click+=(s,e)=>Go(p=>p.Install(),"설치가 끝났습니다.\n\nSteam 라이브러리에서 게임을 우클릭 > 속성 > 일반 > 언어를 '일본어(日本語)'로 바꾼 뒤 실행하세요.");res.Click+=(s,e)=>Go(p=>p.Restore(),"원본으로 복원했습니다. Steam 언어 설정도 되돌리세요.");}
+  void Go(Action<Patch> f,string ok){string g=path.Text.Trim();if(!Patch.Valid(g)){MessageBox.Show(this,"Super Mega Baseball 4 폴더가 아닙니다.",Text);return;}if(Patch.Running()){MessageBox.Show(this,"게임을 종료한 뒤 다시 시도하세요.",Text);return;}
+    ins.Enabled=res.Enabled=br.Enabled=false;Task.Run(()=>{string er=null;try{f(new Patch(g,(m,v)=>BeginInvoke((Action)(()=>{st.Text=m;bar.Value=Math.Min(100,v);}))));}catch(UnauthorizedAccessException){er="파일에 쓸 권한이 없습니다. 이 프로그램을 우클릭 > '관리자 권한으로 실행'하세요.";}catch(Exception x){er=x is AggregateException?x.InnerException.Message:x.Message;}
+      BeginInvoke((Action)(()=>{ins.Enabled=res.Enabled=br.Enabled=true;if(er!=null)st.Text="완료하지 못했습니다.";MessageBox.Show(this,er??ok,Text,MessageBoxButtons.OK,er==null?MessageBoxIcon.Information:MessageBoxIcon.Error);}));});}
+  [STAThread]static int Main(string[] v){if(v.Length==2&&(v[0]=="/install"||v[0]=="/restore")){try{if(!Patch.Valid(v[1]))return 2;var p=new Patch(v[1],(m,x)=>{});if(v[0]=="/install")p.Install();else p.Restore();return 0;}catch(Exception x){File.WriteAllText(Path.Combine(Path.GetTempPath(),"smb4ko_error.txt"),x.ToString());return 1;}}
+    Application.EnableVisualStyles();Application.Run(new Win());return 0;}
+}

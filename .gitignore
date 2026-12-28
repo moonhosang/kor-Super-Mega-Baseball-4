@@ -1,0 +1,8 @@
+# 게임 원본 파일과 원문 텍스트는 올리지 않습니다
+/original/
+/fonts/
+/dist/
+/work/*
+!/work/ko*_*.json
+!/work/fix.json
+__pycache__/
