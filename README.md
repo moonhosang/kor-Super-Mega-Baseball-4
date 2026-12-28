@@ -57,10 +57,63 @@ D3D12 폴더와 supermegabaseball 파일이 보이는 곳에 풀면 됩니다. `
 
 문제 해결과 키보드/마우스 조작법은 [사용법.html](사용법.html)에 있습니다. 압축 파일에도 들어 있으며, 내려받아 브라우저로 여세요.
 
+## exe가 걱정된다면
+서명이 없는 exe라 의심하는 것이 당연합니다. 소스를 모두 공개했고, 배포한 exe가 그 소스에서 나왔는지 직접 확인할 수 있습니다.
+
+### 이 프로그램이 하는 일
+소스는 [`tools/Installer.cs`](tools/Installer.cs) 파일 하나입니다.
+
+| 코드 | 하는 일 |
+|---|---|
+| `Near()`, `Find()` | 압축을 푼 위치와 Steam 라이브러리에서 게임 폴더를 찾음 (레지스트리는 Steam 설치 경로를 **읽기만** 함) |
+| `Install()` | 게임 파일이 지원하는 버전인지 확인하고 한국어 텍스트, 글꼴, 도움말 그림을 넣음 |
+| `Make()` | 텍스트와 글꼴 정보, 파일 목록의 완성된 결과를 SHA-256으로 검사해 다르면 게임 파일을 바꾸기 전에 멈춤 |
+| `Put()` | 원본을 `KoreanPatch_Backup`에 백업한 뒤 파일을 바꿈 |
+| `Restore()` | 백업으로 되돌리고 패치가 추가한 파일과 백업 폴더를 지움 |
+
+- 인터넷에 접속하는 코드가 없습니다.
+- 레지스트리에 쓰지 않고, 시작 프로그램이나 서비스를 등록하지 않습니다.
+- 게임 폴더의 `D3D12\assets`와 `KoreanPatch_Backup`에만 씁니다. 예외로, 명령줄(`/install`, `/restore`)로 실행해 실패하면 임시 폴더에 `smb4ko_error.txt`를 남깁니다.
+- 다른 프로그램을 여는 경우는 하나입니다. 파일이 맞지 않을 때 "예"를 누르면 Steam의 무결성 검사(`steam://validate/1487210`)를 엽니다.
+- 관리자 권한을 요구하지 않습니다.
+
+exe에 들어 있는 데이터는 [`work/payload.bin`](work/payload.bin) 하나이며, 한국어 텍스트와 글꼴, 그림 조각입니다. 실행 코드가 아닙니다. 만드는 코드는 [`tools/build.py`](tools/build.py)에 있습니다.
+
+### 받은 파일 확인하기
+| 파일 | MD5 | SHA-256 |
+|---|---|---|
+| `SMB4_Korean_Patch_v1.0.zip` | <!--zip:md5--><code>a234773768b4ec955362eb6ad60e81ab</code><!--/--> | <!--zip:sha256--><code>f80c2e4695f9a7937824c616b0e54fb959b13e6c72fbb892e9ef283a606dca9e</code><!--/--> |
+| `SMB4_Korean_Patch.exe` | <!--exe:md5--><code>e0c85fbc72760436e0de448523926854</code><!--/--> | <!--exe:sha256--><code>c9d91c53363117a42acb03844f557b4d8be204a8d437293ebe098359ae70d5df</code><!--/--> |
+| `tools/Installer.cs` | <!--src:md5--><code>d978b1fed60d19079ae1d4098b3a2340</code><!--/--> | <!--src:sha256--><code>cba52b2ec08e7c1c33b6f7e1e7b1d65fb34793e811c81d5363e809dcf229acd5</code><!--/--> |
+| `work/payload.bin` | <!--payload:md5--><code>c202cd5be1a032cb2957485287345713</code><!--/--> | <!--payload:sha256--><code>3d748d73439287993fa99c98e458854fe29b8b31be3df6bb592f7cc0f3a0ed1b</code><!--/--> |
+
+파일이 있는 폴더에서 명령 프롬프트를 열고 실행해 위 값과 비교하세요.
+
+```
+certutil -hashfile SMB4_Korean_Patch.exe MD5
+certutil -hashfile SMB4_Korean_Patch.exe SHA256
+```
+
+값이 같으면 여기에 올린 파일과 같은 파일입니다. MD5는 일부러 같은 값을 만들 수 있는 오래된 방식이라 SHA-256도 함께 적었습니다.
+
+### 직접 컴파일해서 비교하기
+Windows에 들어 있는 C# 컴파일러를 쓰므로 설치할 것이 없습니다.
+
+1. 이 저장소에서 Code > Download ZIP으로 소스를 받아 압축을 풉니다.
+2. `compile.bat`을 실행합니다. 내용은 [`tools/compile.ps1`](tools/compile.ps1)에 있습니다.
+3. `build\SMB4_Korean_Patch.exe`가 만들어지고 MD5와 SHA-256이 표시됩니다. 위 표의 값과 비교하세요.
+
+원래 이 컴파일러는 빌드 시각과 임의의 모듈 ID를 넣기 때문에 같은 소스라도 MD5가 매번 달라집니다. `compile.ps1`은 이 두 값만 고정해 결과가 항상 같게 합니다. 배포본도 같은 스크립트로 만들었습니다.
+
+배포본은 컴파일러 14.8.10001.0으로 만들었습니다. Windows 버전에 따라 컴파일러가 다르면 값이 다를 수 있습니다. 그때는 직접 컴파일한 exe를 그대로 쓰면 됩니다. 기능은 같습니다.
+
 ## 제거
 설치기에서 "원본으로 복원"을 누르고 Steam 언어를 되돌립니다.
 
-게임 폴더의 `KoreanPatch_Backup`은 복원하거나 패치를 새로 설치할 때 필요하니 지우지 마세요. 이미 지웠다면 Steam에서 게임 우클릭 > 속성 > 설치된 파일 > "게임 파일 무결성 검사"를 한 뒤 다시 설치하세요.
+게임 폴더의 `KoreanPatch_Backup`은 복원할 때 필요하니 지우지 마세요. 이미 지웠다면 Steam에서 게임 우클릭 > 속성 > 설치된 파일 > "게임 파일 무결성 검사"를 하면 원본으로 돌아갑니다.
+
+## 새 버전으로 바꾸기
+새 설치기로 그냥 설치하면 됩니다. 이전 버전을 복원할 필요가 없고, 백업 폴더를 지웠어도 설치됩니다.
 
 ## 알아두기
 - Steam 빌드 17068112 기준입니다. 버전이 다르면 파일을 바꾸지 않고 멈춥니다.
@@ -75,6 +128,8 @@ D3D12 폴더와 supermegabaseball 파일이 보이는 곳에 풀면 됩니다. `
 - `GLOSSARY.md`: 용어집과 번역 지침
 - `work/`: 번역문
 - `tools/`: 빌드 도구와 설치기 소스 (빌드에 필요한 게임 원본 파일은 포함하지 않음)
+- `compile.bat`: exe를 직접 컴파일
+- [`PROMPTS.md`](PROMPTS.md): 이 패치를 만든 프롬프트와 재현 방법
 
 ## 글꼴과 권리
 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard) (© 2021 Kil Hyung-jin, SIL Open Font License 1.1)를 사용했습니다. 게임 원본 파일은 들어 있지 않으며 정품 게임이 필요합니다. Super Mega Baseball, Metalhead, EA는 각 소유자의 상표이며 이 패치와 관련이 없습니다.

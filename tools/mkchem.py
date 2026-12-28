@@ -25,5 +25,8 @@ def main(out):
     assert off*16==N
     idx=np.concatenate([r[0] for r in res]); dat=np.concatenate([r[1] for r in res]); b=bytearray(d); p=np.frombuffer(d[en:en+N],np.uint8).reshape(-1,16).copy(); p[idx]=dat; b[jp:jp+N]=p.tobytes(); new=b32md5(bytes(b))
     w,h=SZ; e=np.abs(np.asarray(ImageOps.flip(I.dds(p.tobytes()[:w*h],w,h))).astype(int)-np.asarray(im)); print('chem blocks',len(idx),'max err',e.max(),'new',new)
-    np.savez_compressed(R+'/work/img_chem.npz',idx=idx,dat=dat); json.dump(dict(package=PK,chunk=CH,new=new,en=en,jp=jp,n=N),open(R+'/work/chem.json','w'))
+    np.savez_compressed(R+'/work/img_chem.npz',idx=idx,dat=dat); ib=open(f'{A}{PK}.mt.index','rb').read(); q=0; es=[]
+    while q<len(ib): es.append(ib[q+1:q+1+ib[q]].decode()); q+=1+ib[q]
+    pos=[i for i,s in enumerate(es) if CH in s]; assert len(pos)==1,'게임이 원본 상태여야 합니다'
+    json.dump(dict(pos=pos[0],index_sha=hashlib.sha256(ib).hexdigest(),package=PK,chunk=CH,new=new,en=en,jp=jp,n=N),open(R+'/work/chem.json','w'))
 if __name__=='__main__': main(sys.argv[1])

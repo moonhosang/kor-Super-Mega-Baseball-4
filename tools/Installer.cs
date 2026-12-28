@@ -30,55 +30,71 @@ class Patch{
     int old=r.tend-(r.fx+27),pl=(int)P0.Length;var o=new MemoryStream();o.Write(r.d,0,r.pool);P0.WriteTo(o);o.Write(r.d,r.pool+r.asz,r.fx-r.pool-r.asz+27);o.Write(t.ToArray(),0,t.Count);o.Write(r.d,r.tend,r.d.Length-r.tend);
     var b=o.ToArray();P(b,0x14,r.afs+t.Count-old);P(b,0x38,r.tot+pl-r.asz);P(b,0x92d,r.osz+pl);P(b,0x935,pl);return b;}
   static byte[] RB(BinaryReader r){int n=r.ReadInt32();return r.ReadBytes(n);}
-  // 원본: 백업이 있으면 백업, 없으면 게임 파일
-  byte[] Orig(string rel){string b=Path.Combine(bak,rel);return File.ReadAllBytes(File.Exists(b)?b:Path.Combine(assets,rel));}
-  void Put(string rel,byte[] data){string dst=Path.Combine(assets,rel),b=Path.Combine(bak,rel);if(!File.Exists(b)){Directory.CreateDirectory(Path.GetDirectoryName(b));string bt=b+".tmp";File.Copy(dst,bt,true);File.Move(bt,b);}string t=dst+".kotmp";File.WriteAllBytes(t,data);File.Copy(t,dst,true);File.Delete(t);}
+  // 패치는 항상 정해진 자리를 통째로 새로 쓰고, 입력이 아니라 '완성된 결과'의 해시를 검사한다.
+  // 그래서 원본 위에든, 다른 버전의 패치 위에든, 백업이 있든 없든 같은 결과가 나온다.
+  IEnumerable<byte[]> Bases(string rel){string b=Path.Combine(bak,rel);if(File.Exists(b))yield return File.ReadAllBytes(b);yield return File.ReadAllBytes(Path.Combine(assets,rel));}
+  byte[] Make(string rel,string want,Func<byte[],byte[]> f){foreach(var b in Bases(rel)){byte[] o=null;try{o=f(b);}catch(Exception){}if(o!=null&&Sha(o)==want)return o;}throw new NeedVerify(BadVer);}
+  byte[] Orig(string rel){return Bases(rel).First();}
+  // original: 지금 파일이 게임 원본일 때만 백업한다 (이미 패치된 파일을 원본으로 착각하지 않도록)
+  void Put(string rel,byte[] data,bool original){string dst=Path.Combine(assets,rel);if(original)Backup(rel);string t=dst+".kotmp";File.WriteAllBytes(t,data);File.Copy(t,dst,true);File.Delete(t);}
+  static List<string> Names(byte[] b){var l=new List<string>();for(int p=0;p<b.Length;p+=1+b[p])l.Add(Encoding.ASCII.GetString(b,p+1,b[p]));return l;}
+  static byte[] Index(byte[] b,int pos,string name){var l=Names(b);l[pos]=name;var o=new MemoryStream();foreach(var s in l){o.WriteByte((byte)s.Length);o.Write(Encoding.ASCII.GetBytes(s),0,s.Length);}return o.ToArray();}
   const string Tail="\n\n확인이 끝나면 이 설치기에서 '한국어 패치 설치'를 다시 누르세요. 지금은 아무 파일도 변경하지 않았습니다.";
   const string BadVer="게임 파일이 이 패치가 지원하는 버전과 다릅니다.\n\nSteam에서 '게임 파일 무결성 검사'를 하면 대부분 해결됩니다. 그래도 같은 메시지가 나오면 게임이 업데이트된 것이므로 새 패치가 필요합니다."+Tail;
-  const string NoBak="이전에 설치한 한국어 패치가 있는데, 원본 백업 폴더(KoreanPatch_Backup)가 없습니다.\n\nSteam에서 '게임 파일 무결성 검사'를 하면 원본 파일을 다시 받아 해결됩니다."+Tail;
   // 백업 없이 한글 텍스트가 들어 있으면 이전 패치가 설치된 상태
   bool OldPatch(string ja){try{return !File.Exists(Path.Combine(bak,ja))&&Encoding.UTF8.GetString(Inflate(File.ReadAllBytes(Path.Combine(assets,ja)))).Contains("프랜차이즈");}catch(Exception){return false;}}
+  static string RS(BinaryReader r){return Encoding.ASCII.GetString(RB(r));}
+  string hr,hj,he,co,cn,hx,ix,pre;int pos; // 원본 해시, 팀 케미 그림이 든 조각의 원래 이름과 새 이름, 조각 목록 파일과 위치
+  BinaryReader Open(){byte[] pay;using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("payload"))using(var m=new MemoryStream()){s.CopyTo(m);pay=Inflate(m.ToArray());}
+    var r=new BinaryReader(new MemoryStream(pay));hr=RS(r);hj=RS(r);he=RS(r);string pk=RS(r);co=RS(r);cn=RS(r);hx=RS(r);pos=r.ReadInt32();ix=pk+".mt.index";pre="assets\\"+pk+".";return r;}
+  byte[] OrigIndex(){return Make(ix,hx,b=>Index(b,pos,pre+co+".mt"));} // 바뀌는 칸은 하나뿐이라 원래 이름으로 돌리면 원본 목록이 된다
+  void DropChunk(string was){if(was!=pre+co+".mt"&&was.StartsWith(pre)){string f=Path.Combine(assets,Path.GetFileName(was));if(File.Exists(f))File.Delete(f);}} // 패치가 추가한 조각만 지운다
+  void Backup(string rel){string b=Path.Combine(bak,rel);if(File.Exists(b))return;Directory.CreateDirectory(Path.GetDirectoryName(b));string bt=b+".tmp";File.Copy(Path.Combine(assets,rel),bt,true);File.Move(bt,b);}
   public void Install(){
-    byte[] pay;using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("payload"))using(var m=new MemoryStream()){s.CopyTo(m);pay=Inflate(m.ToArray());}
-    var r=new BinaryReader(new MemoryStream(pay));string hr=Encoding.ASCII.GetString(RB(r)),hj=Encoding.ASCII.GetString(RB(r)),he=Encoding.ASCII.GetString(RB(r));
+    var r=Open();string wr=RS(r),wj=RS(r);
     string L="localization\\localization.";
     log("게임 파일을 확인하는 중...",2);
     // 게임이 업데이트되어 현재 파일이 새 원본이면, 오래된 백업 대신 현재 파일을 사용
     foreach(var x in new[]{new[]{"Root.mt",hr},new[]{L+"ja-JP.mt",hj}}){string b=Path.Combine(bak,x[0]);if(File.Exists(b)&&Sha(File.ReadAllBytes(b))!=x[1]&&Sha(File.ReadAllBytes(Path.Combine(assets,x[0])))==x[1])File.Delete(b);}
-    byte[] root=Orig("Root.mt"),ja=Orig(L+"ja-JP.mt"),en=Orig(L+"en-US.mt");
-    if(Sha(root)!=hr||Sha(ja)!=hj||Sha(en)!=he)throw new NeedVerify(OldPatch(L+"ja-JP.mt")?NoBak:BadVer);
+    byte[] en=File.ReadAllBytes(Path.Combine(assets,L+"en-US.mt"));if(Sha(en)!=he)throw new NeedVerify(BadVer);
+    bool o0=Sha(File.ReadAllBytes(Path.Combine(assets,"Root.mt")))==hr,o1=Sha(File.ReadAllBytes(Path.Combine(assets,L+"ja-JP.mt")))==hj; // 지금 원본 상태인가
     log("한국어 텍스트를 만드는 중...",6);
-    var J=new Loc(Inflate(ja));var E=new Loc(Inflate(en));int n=r.ReadInt32();if(n!=J.n||n!=E.n)throw new Exception("텍스트 개수가 다릅니다.");
+    var E=new Loc(Inflate(en));int n=r.ReadInt32();if(n!=E.n)throw new NeedVerify(BadVer);
     var vals=new byte[n][];for(int i=0;i<n;i++)vals[i]=r.ReadByte()==1?RB(r):E.Str(E.V[i]);
-    byte[] loc=Deflate(Build(J,vals),CompressionLevel.Optimal);
+    byte[] loc=Deflate(Make(L+"ja-JP.mt",wj,b=>{var J=new Loc(Inflate(b));if(J.n!=n)throw new Exception();return Build(J,vals);}),CompressionLevel.Optimal);
     log("한글 폰트를 만드는 중...",10);
-    byte[] R=Inflate(root);int c=r.ReadInt32();for(int i=0;i<c;i++){int o=r.ReadInt32();var d=RB(r);d.CopyTo(R,o);}
-    byte[] rootN=Deflate(R,CompressionLevel.Optimal);R=null;
+    int c=r.ReadInt32();var runs=new List<KeyValuePair<int,byte[]>>();for(int i=0;i<c;i++){int o=r.ReadInt32();runs.Add(new KeyValuePair<int,byte[]>(o,RB(r)));}
+    byte[] rootN=Deflate(Make("Root.mt",wr,b=>{var R=Inflate(b);foreach(var x in runs)x.Value.CopyTo(R,x.Key);return R;}),CompressionLevel.Optimal);
     var tiles=new List<KeyValuePair<string,byte[]>>();c=r.ReadInt32();for(int i=0;i<c;i++){string nm=Encoding.UTF8.GetString(RB(r));tiles.Add(new KeyValuePair<string,byte[]>(nm,RB(r)));}
     var over=new Dictionary<string,byte[][]>();c=r.ReadInt32();for(int i=0;i<c;i++){string nm=Encoding.UTF8.GetString(RB(r)).Replace('/','\\');over[nm]=new[]{RB(r),RB(r)};}
     // 팀 케미 도움말 그림
-    string pk=Encoding.ASCII.GetString(RB(r)),co=Encoding.ASCII.GetString(RB(r)),cn=Encoding.ASCII.GetString(RB(r));int ce=r.ReadInt32(),cj=r.ReadInt32(),cl=r.ReadInt32();byte[] ci=RB(r),cd=RB(r);
-    string ix=pk+".mt.index",cf=Path.Combine(assets,pk+"."+co+".mt"),ib=Path.Combine(bak,ix);var l1=Encoding.GetEncoding(28591);
-    if(File.Exists(ib)&&File.Exists(Path.Combine(assets,ix))&&l1.GetString(File.ReadAllBytes(Path.Combine(assets,ix))).Contains(co))File.Delete(ib); // 현재 목록이 원본이면 옛 백업을 쓰지 않음
-    string list=l1.GetString(Orig(ix));byte[] chunk=File.Exists(cf)?Inflate(File.ReadAllBytes(cf)):new byte[0];
-    if(!list.Contains(co)||Name32(chunk)!=co)throw new NeedVerify(BadVer);
+    int ce=r.ReadInt32(),cj=r.ReadInt32(),cl=r.ReadInt32();byte[] ci=RB(r),cd=RB(r);
+    string cf=Path.Combine(assets,Path.GetFileName(pre+co+".mt")),ib=Path.Combine(bak,ix);byte[] cur=File.ReadAllBytes(Path.Combine(assets,ix));bool o2=Sha(cur)==hx;
+    if(o2&&File.Exists(ib))File.Delete(ib); // 현재 목록이 원본이면 옛 백업을 쓰지 않음
+    byte[] list=Index(OrigIndex(),pos,pre+cn+".mt");string was=Names(cur)[pos];
+    byte[] chunk=File.Exists(cf)?Inflate(File.ReadAllBytes(cf)):new byte[0];if(Name32(chunk)!=co)throw new NeedVerify(BadVer);
     Buffer.BlockCopy(chunk,ce,chunk,cj,cl);for(int i=0;i<ci.Length/4;i++)Buffer.BlockCopy(cd,i*16,chunk,cj+BitConverter.ToInt32(ci,i*4)*16,16);
     if(Name32(chunk)!=cn)throw new NeedVerify(BadVer);
+    // 백업은 게임이 원본 상태일 때 시작하고, 이미 있는 온전한 백업에만 더한다 (불완전한 백업을 만들지 않음)
+    string nf=Path.GetFileName(pre+cn+".mt");if(o0)Backup("Root.mt");bool keep=HasBackup;
+    if(keep){File.WriteAllText(Path.Combine(bak,Added),nf);File.WriteAllText(Path.Combine(bak,Note),"한국어 패치가 백업한 게임 원본 파일입니다.\r\n'원본으로 복원'할 때 필요하니 지우지 마세요.\r\n지웠더라도 패치는 다시 설치할 수 있고, 원본은 Steam의 '게임 파일 무결성 검사'로 되돌릴 수 있습니다.\r\n",Encoding.UTF8);}
     log("폰트를 설치하는 중...",15);
-    int done=0;foreach(var t in tiles){string rel="gui\\baseball\\fonts\\sdf\\"+t.Key;var d=Inflate(Orig(rel));if(d.Length<16384+2000)throw new Exception("폰트 파일 형식이 다릅니다: "+t.Key);Buffer.BlockCopy(t.Value,0,d,d.Length-16384,16384);Put(rel,Deflate(d,CompressionLevel.Optimal));if(++done%50==0)log("폰트를 설치하는 중... "+done+"/"+tiles.Count,15+done*25/tiles.Count);}
+    int done=0;foreach(var t in tiles){string rel="gui\\baseball\\fonts\\sdf\\"+t.Key;var d=Inflate(Orig(rel));if(d.Length<16384+2000)throw new Exception("폰트 파일 형식이 다릅니다: "+t.Key);Buffer.BlockCopy(t.Value,0,d,d.Length-16384,16384);Put(rel,Deflate(d,CompressionLevel.Optimal),o0);if(++done%50==0)log("폰트를 설치하는 중... "+done+"/"+tiles.Count,15+done*25/tiles.Count);}
     string atl=Path.Combine(assets,"gui\\baseball\\ImageAtlases");var fs=Directory.GetFiles(atl,"*.stream",SearchOption.AllDirectories).Where(f=>f.Substring(atl.Length).Contains("JP")).ToArray();done=0;
     Parallel.ForEach(fs,new ParallelOptions{MaxDegreeOfParallelism=Math.Max(1,Math.Min(4,Environment.ProcessorCount/2))},f=>{
       string sub=f.Substring(atl.Length+1),rel="gui\\baseball\\ImageAtlases\\"+sub,e=Path.Combine(atl,sub.Replace("JP",""));
       if(File.Exists(e)){var d=Inflate(Orig(rel));var x=Inflate(File.ReadAllBytes(e));int a=(int)U(d,80),b=(int)U(x,80);
         if(a==b&&a>0&&a<d.Length&&b<x.Length){Buffer.BlockCopy(x,x.Length-b,d,d.Length-a,a);byte[][] ov;if(over.TryGetValue(sub,out ov)){int st=d.Length-a;for(int i=0;i<ov[0].Length/4;i++)Buffer.BlockCopy(ov[1],i*16,d,st+BitConverter.ToInt32(ov[0],i*4)*16,16);}
-          Put(rel,Deflate(d,CompressionLevel.Optimal));}}
+          Put(rel,Deflate(d,CompressionLevel.Optimal),o0);}}
       int k=Interlocked.Increment(ref done);log("도움말 이미지를 설치하는 중... "+k+"/"+fs.Length,40+k*52/fs.Length);});
-    log("마무리하는 중...",95);string nf=pk+"."+cn+".mt";Directory.CreateDirectory(bak);File.WriteAllText(Path.Combine(bak,Added),nf);File.WriteAllText(Path.Combine(bak,Note),"한국어 패치가 백업한 게임 원본 파일입니다.\r\n원본으로 복원하거나 패치를 새 버전으로 바꿀 때 필요하니 지우지 마세요.\r\n",Encoding.UTF8);File.WriteAllBytes(Path.Combine(assets,nf),Stored(chunk));Put(ix,l1.GetBytes(list.Replace(co,cn)));Put("Root.mt",rootN);Put(L+"ja-JP.mt",loc);
+    log("마무리하는 중...",95);File.WriteAllBytes(Path.Combine(assets,nf),Stored(chunk));Put(ix,list,o2&&keep);if(was!=pre+cn+".mt")DropChunk(was);
+    Put("Root.mt",rootN,o0);Put(L+"ja-JP.mt",loc,o1&&keep);
     log("설치 완료",100);}
   const string Note="이 폴더를 지우지 마세요.txt";
   const string Added="added.txt"; // 패치가 새로 만든 파일 이름
-  public bool HasBackup{get{return Directory.Exists(bak);}}
-  public void Restore(){if(!HasBackup){if(OldPatch("localization\\localization.ja-JP.mt"))throw new NeedVerify("원본 백업 폴더(KoreanPatch_Backup)가 없어 복원할 수 없습니다.\n\nSteam에서 '게임 파일 무결성 검사'를 하면 원본으로 돌아갑니다.");throw new Exception("패치가 설치되지 않은 상태라 복원할 것이 없습니다.");}var f=Directory.GetFiles(bak,"*",SearchOption.AllDirectories).Where(x=>!x.EndsWith(".tmp")&&Path.GetFileName(x)!=Added&&Path.GetFileName(x)!=Note).ToArray();int i=0;foreach(var x in f){File.Copy(x,Path.Combine(assets,x.Substring(bak.Length+1)),true);i++;if(i%40==0)log("원본을 복원하는 중... "+i+"/"+f.Length,i*100/f.Length);}string ad=Path.Combine(bak,Added);if(File.Exists(ad)){string nf=Path.GetFileName(File.ReadAllText(ad).Trim());if(nf.StartsWith("StaticAssetsStadiumShared.")&&File.Exists(Path.Combine(assets,nf)))File.Delete(Path.Combine(assets,nf));}Directory.Delete(bak,true);log("원본 복원 완료",100);}
+  public bool HasBackup{get{return File.Exists(Path.Combine(bak,"Root.mt"));}}
+  public void Restore(){if(!HasBackup){if(OldPatch("localization\\localization.ja-JP.mt"))throw new NeedVerify("원본 백업 폴더(KoreanPatch_Backup)가 없어 복원할 수 없습니다.\n\nSteam에서 '게임 파일 무결성 검사'를 하면 원본으로 돌아갑니다.");throw new Exception("패치가 설치되지 않은 상태라 복원할 것이 없습니다.");}Open();string was=Names(File.ReadAllBytes(Path.Combine(assets,ix)))[pos];byte[] oi=null;if(!File.Exists(Path.Combine(bak,ix)))oi=OrigIndex();
+    var f=Directory.GetFiles(bak,"*",SearchOption.AllDirectories).Where(x=>!x.EndsWith(".tmp")&&Path.GetFileName(x)!=Added&&Path.GetFileName(x)!=Note).OrderBy(x=>x.EndsWith("Root.mt")||x.EndsWith("ja-JP.mt")).ToArray();int i=0;foreach(var x in f){File.Copy(x,Path.Combine(assets,x.Substring(bak.Length+1)),true);i++;if(i%40==0)log("원본을 복원하는 중... "+i+"/"+f.Length,i*100/f.Length);}if(oi!=null)File.WriteAllBytes(Path.Combine(assets,ix),oi);DropChunk(was);Directory.Delete(bak,true);log("원본 복원 완료",100);}
 }
 class NeedVerify:Exception{public NeedVerify(string m):base(m){}}
 class Win:Form{

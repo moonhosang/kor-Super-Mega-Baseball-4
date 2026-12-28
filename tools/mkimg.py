@@ -3,7 +3,7 @@ import zlib,struct,io,os,sys,re
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageOps
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-B='C:/Program Files (x86)/Steam/steamapps/common/Super Mega Baseball 4/D3D12/assets/gui/baseball/ImageAtlases/'
+B=os.environ.get('SMB4_DIR','C:/Program Files (x86)/Steam/steamapps/common/Super Mega Baseball 4')+'/D3D12/assets/gui/baseball/ImageAtlases/'
 def dds(raw,w,h):
     hd=struct.pack('<4s7I44x',b'DDS ',124,0x1007,h,w,len(raw),0,1)+struct.pack('<2I4s5I',32,4,b'DX10',0,0,0,0,0)+struct.pack('<5I',0x1000,0,0,0,0)+struct.pack('<5I',98,3,0,1,0)
     return Image.open(io.BytesIO(hd+raw)).convert('RGBA')

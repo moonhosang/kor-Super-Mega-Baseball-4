@@ -34,7 +34,8 @@ td:first-child{width:46%}
 .panel h3{margin:14px 0 4px}
 details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
 .warn{background:var(--warnbg);border-color:var(--warn)}.warn h3{color:var(--warn)}
-ul{margin:0;padding-left:20px}
+ul{margin:0;padding-left:20px}details ol{margin:8px 0 0;padding-left:22px}
+pre{margin:10px 0 0;padding:12px 14px;background:var(--soft);border-radius:8px;overflow-x:auto;font:14px/1.6 Consolas,monospace}.hash{font-size:14px;margin-bottom:14px}.hash:last-child{margin:0}code{font:14px/1.6 Consolas,monospace;word-break:break-all}
 footer{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
 figure{margin:16px 0 0}.shot{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden}.shot img{display:block;width:100%;height:auto}.shot i{position:absolute;border:3px solid #ffb020;border-radius:6px}figcaption{margin-top:6px;font-size:15px}
 @media(max-width:560px){.steps figure{margin-left:-52px;position:relative;z-index:1;background:var(--bg)}}
@@ -45,7 +46,7 @@ figure{margin:16px 0 0}.shot{position:relative;border:1px solid var(--line);bord
 <header>
 <h1>Super Mega Baseball 4<br>한국어 패치 사용법</h1>
 <p class="sub">버전 1.0, Steam판 전용 (빌드 17068112 기준). 비공식 팬 번역입니다.</p>
-<nav aria-label="목차"><a href="#screens">게임 화면</a><a href="#install">설치</a><a href="#trouble">문제 해결</a><a href="#controls">조작법</a><a href="#remove">제거</a><a href="#notes">알아두기</a></nav>
+<nav aria-label="목차"><a href="#screens">게임 화면</a><a href="#install">설치</a><a href="#trouble">문제 해결</a><a href="#safety">exe 안전 확인</a><a href="#controls">조작법</a><a href="#remove">제거</a><a href="#notes">알아두기</a></nav>
 </header>
 
 <div class="box key"><p><strong>설치한 뒤 Steam 언어를 꼭 "일본어"로 바꾸세요.</strong></p>
@@ -72,10 +73,26 @@ figure{margin:16px 0 0}.shot{position:relative;border:1px solid var(--line);bord
 <details open><summary>설치했는데 영어로 나옵니다</summary><p>Steam 언어가 영어로 되어 있습니다. 게임을 끄고 설치 5번대로 일본어로 바꾼 뒤 다시 실행하세요.</p></details>
 <details><summary>일본어로 나옵니다</summary><p>패치가 설치되지 않았거나, 게임 업데이트 또는 무결성 검사로 풀린 상태입니다. 설치기를 다시 실행하세요.</p></details>
 <details><summary>"게임 파일이 이 패치가 지원하는 버전과 다릅니다"라고 나옵니다</summary><p>Steam에서 게임 우클릭 &gt; 속성 &gt; 설치된 파일 &gt; "게임 파일 무결성 검사"를 실행한 뒤 다시 설치하세요. 그래도 같으면 게임이 업데이트된 것이므로 새 패치가 필요합니다. 이 메시지가 나올 때는 파일을 바꾸지 않습니다.</p></details>
-<details><summary>"원본 백업 폴더(KoreanPatch_Backup)가 없습니다"라고 나옵니다</summary><p>패치가 설치된 상태에서 백업 폴더를 지우면 나옵니다. 휴지통에 있으면 되살린 뒤 다시 설치하세요. 없으면 안내 창에서 "예"를 눌러 Steam 무결성 검사를 하고, 검사가 끝난 뒤 다시 설치하면 됩니다.</p></details>
+<details><summary>KoreanPatch_Backup 폴더를 지웠습니다</summary><p>패치는 그대로 다시 설치할 수 있습니다. 원본으로 되돌리려면 Steam에서 게임 우클릭 &gt; 속성 &gt; 설치된 파일 &gt; "게임 파일 무결성 검사"를 실행하세요.</p></details>
+<details><summary>새 버전의 패치가 나왔습니다</summary><p>새 설치기로 그냥 설치하면 됩니다. 이전 버전을 복원할 필요가 없습니다.</p></details>
 <details><summary>"파일에 쓸 권한이 없습니다"라고 나옵니다</summary><p>설치기를 우클릭해 "관리자 권한으로 실행"을 선택하세요.</p></details>
 <details><summary>이름에 쓴 한글 일부가 보이지 않습니다</summary><p>게임 폰트에 넣을 수 있는 글자 수가 정해져 있어 한글 약 1,600자만 표시됩니다. 자주 쓰지 않는 글자는 다른 글자로 바꿔 주세요.</p></details>
 </div>
+
+<h2 id="safety">exe가 걱정된다면</h2>
+<p>서명이 없는 exe라 의심하는 것이 당연합니다. 소스를 모두 공개했고, 받은 exe가 그 소스에서 나왔는지 직접 확인할 수 있습니다.</p>
+<div class="box"><h3>이 프로그램이 하는 일</h3><ul>
+<li>압축을 푼 위치와 Steam 라이브러리에서 게임 폴더를 찾습니다. 레지스트리는 Steam 설치 경로를 읽기만 합니다.</li>
+<li>게임 파일을 확인하고 원본을 백업한 뒤 한국어 텍스트, 글꼴, 도움말 그림을 넣습니다.</li>
+<li>인터넷에 접속하는 코드가 없고, 시작 프로그램이나 서비스를 등록하지 않으며, 관리자 권한을 요구하지 않습니다.</li>
+<li>게임 폴더의 D3D12\assets와 KoreanPatch_Backup에만 씁니다. 예외로, 명령줄로 실행해 실패하면 임시 폴더에 smb4ko_error.txt를 남깁니다.</li>
+<li>파일이 맞지 않을 때 "예"를 누르면 Steam의 무결성 검사를 엽니다. 다른 프로그램을 여는 경우는 이것뿐입니다.</li></ul>
+<p style="margin:12px 0 0">소스: <a href="https://github.com/moonhosang/kor-Super-Mega-Baseball-4/blob/main/tools/Installer.cs">tools/Installer.cs</a> (파일 하나). exe에 든 데이터는 <a href="https://github.com/moonhosang/kor-Super-Mega-Baseball-4/blob/main/work/payload.bin">work/payload.bin</a>이며 한국어 텍스트와 글꼴, 그림 조각입니다. 실행 코드가 아닙니다.</p></div>
+<div class="box" style="margin-top:12px"><h3>SMB4_Korean_Patch.exe</h3><p class="hash">MD5 <!--exe:md5--><code>e0c85fbc72760436e0de448523926854</code><!--/--><br>SHA-256 <!--exe:sha256--><code>c9d91c53363117a42acb03844f557b4d8be204a8d437293ebe098359ae70d5df</code><!--/--></p><h3>소스 tools/Installer.cs</h3><p class="hash">MD5 <!--src:md5--><code>d978b1fed60d19079ae1d4098b3a2340</code><!--/--><br>SHA-256 <!--src:sha256--><code>cba52b2ec08e7c1c33b6f7e1e7b1d65fb34793e811c81d5363e809dcf229acd5</code><!--/--></p><h3>데이터 work/payload.bin</h3><p class="hash">MD5 <!--payload:md5--><code>c202cd5be1a032cb2957485287345713</code><!--/--><br>SHA-256 <!--payload:sha256--><code>3d748d73439287993fa99c98e458854fe29b8b31be3df6bb592f7cc0f3a0ed1b</code><!--/--></p></div>
+<details open><summary>받은 exe의 MD5 확인하기</summary><p>압축을 푼 폴더의 주소창에 cmd를 입력해 명령 프롬프트를 열고 아래 명령을 실행합니다. 위 값과 같으면 배포한 파일과 같은 파일입니다.</p><pre>certutil -hashfile SMB4_Korean_Patch.exe MD5
+certutil -hashfile SMB4_Korean_Patch.exe SHA256</pre><p>이 문서도 exe와 같은 압축 파일에 들어 있으니, <a href="https://github.com/moonhosang/kor-Super-Mega-Baseball-4#exe가-걱정된다면">GitHub에 적힌 값</a>과 비교하는 것이 더 확실합니다. MD5는 일부러 같은 값을 만들 수 있는 오래된 방식이라 SHA-256도 함께 적었습니다.</p></details>
+<details open><summary>직접 컴파일해서 비교하기</summary><p>Windows에 들어 있는 C# 컴파일러를 쓰므로 설치할 것이 없습니다.</p><ol><li><a href="https://github.com/moonhosang/kor-Super-Mega-Baseball-4">GitHub 저장소</a>에서 Code &gt; Download ZIP으로 소스를 받아 압축을 풉니다.</li><li>compile.bat을 실행합니다.</li><li>build\SMB4_Korean_Patch.exe가 만들어지고 MD5와 SHA-256이 표시됩니다. 위 값과 비교하세요.</li></ol><p>원래 이 컴파일러는 빌드 시각과 임의의 모듈 ID를 넣어 같은 소스라도 MD5가 매번 달라집니다. compile.bat은 이 두 값만 고정하며, 배포본도 같은 방법으로 만들었습니다.</p><p>배포본의 컴파일러는 14.8.10001.0입니다. Windows 버전에 따라 컴파일러가 다르면 값이 다를 수 있습니다. 그때는 직접 컴파일한 exe를 쓰면 됩니다. 기능은 같습니다.</p></details>
+<p style="margin-top:14px">이 패치를 만든 프롬프트와 재현 방법은 <a href="https://github.com/moonhosang/kor-Super-Mega-Baseball-4/blob/main/PROMPTS.md">PROMPTS.md</a>에 있습니다.</p>
 
 <h2 id="controls">키보드/마우스 조작법</h2>
 <p class="sub">기본 설정 기준입니다. 공통: <kbd>Esc</kbd> 일시정지, <kbd>T</kbd> 텍스트 채팅</p>

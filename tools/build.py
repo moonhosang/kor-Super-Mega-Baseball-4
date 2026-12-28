@@ -22,8 +22,14 @@ def main():
     with ProcessPoolExecutor(4) as ex:
         for k in('TZ','TB'): r,t,info=M.patch(r,k,fr,ex); tiles.update(t); print(k,info)
     assert len(r)==len(r0)
-    a=np.frombuffer(r0,np.uint8); b=np.frombuffer(r,np.uint8); d=np.nonzero(a!=b)[0]; cut=np.nonzero(np.diff(d)>16)[0]
-    runs=[(int(s[0]),int(s[-1])+1) for s in np.split(d,cut+1)]
+    # 바뀐 곳만이 아니라 패치가 쓰는 자리 전체를 담는다: 어떤 버전의 패치 위에 설치해도 결과가 같다
+    runs=[]
+    for k in('TZ','TB'):
+        m,s=M.locate(r0,M.FONTS[k][0]); cj=[i for i in range(len(m)) if 0x3000<=struct.unpack_from('<I',r0,s+46*i)[0]<0xFF00]
+        runs.append((s+46*cj[0],s+46*(cj[-1]+1))); runs+=[(h,h+32) for h in(m[i]+r0[m[i]:m[i]+200].index(b'#')+1 for i in cj)]
+    chk=bytearray(r0)
+    for s,e in runs: chk[s:e]=r[s:e]
+    assert bytes(chk)==r
     ja=open(R+'/original/localization.ja-JP.mt','rb').read(); en=open(R+'/original/localization.en-US.mt','rb').read()
     # QA: every character must exist in both fonts (English fallback texts excluded)
     codes=[]
@@ -32,7 +38,11 @@ def main():
     bad=collections.Counter(c for v in K.values() for c in v if ord(c) not in codes[0]&codes[1]|{10}); print('chars not in font',bad)
     o=io.BytesIO(); w=o.write
     def S(x): x=x if isinstance(x,bytes) else x.encode('utf8'); w(struct.pack('<i',len(x))); w(x)
+    vals=[K.get(k,e) for k,e,j in A]; exp=L.build(L.inflate(ja),vals); ex2={'loc':hashlib.sha256(exp).hexdigest(),'root':hashlib.sha256(r).hexdigest()}
     for f in(root,ja,en): S(hashlib.sha256(f).hexdigest())
+    ch=json.load(open(R+'/work/chem.json'))
+    for s in(ch['package'],ch['chunk'],ch['new'],ch['index_sha']): S(s)
+    w(struct.pack('<i',ch['pos'])); S(ex2['root']); S(ex2['loc'])
     w(struct.pack('<i',len(A)))
     for k,e,j in A:
         if k in K: w(b'\1'); S(K[k])
@@ -44,12 +54,9 @@ def main():
     im=[('QuickReferenceJP/Steam/QuickReferenceKBM','kbm'),('QuickReferenceJP/XBone/QuickReference','xb'),('NewsScreen/GUI_NewsItemJP','nw')]
     w(struct.pack('<i',len(im)))
     for p,n in im: z=np.load(R+f'/work/img_{n}.npz'); S(p+'.agx.mt.stream'); S(z['idx'].astype('<i4').tobytes()); S(z['dat'].tobytes())
-    ch=json.load(open(R+'/work/chem.json')); z=np.load(R+'/work/img_chem.npz')
-    for s in(ch['package'],ch['chunk'],ch['new']): S(s)
+    z=np.load(R+'/work/img_chem.npz')
     w(struct.pack('<3i',ch['en'],ch['jp'],ch['n'])); S(z['idx'].astype('<i4').tobytes()); S(z['dat'].tobytes())
     raw=o.getvalue(); c=L.deflate(raw); open(R+'/work/payload.bin','wb').write(c); print('payload',len(raw),'->',len(c),'runs',len(runs))
-    vals=[K.get(k,e) for k,e,j in A]; exp=L.build(L.inflate(ja),vals)
-    open(R+'/work/expect.json','w').write(json.dumps({'loc':hashlib.sha256(exp).hexdigest(),'root':hashlib.sha256(r).hexdigest()}))
-    csc=os.environ['WINDIR']+'/Microsoft.NET/Framework64/v4.0.30319/csc.exe'; out=R+'/dist/SMB4_Korean_Patch.exe'
-    p=subprocess.run([csc,'/nologo','/optimize+','/target:winexe','/platform:x64','/codepage:65001','/out:'+out.replace('/','\\'),'/resource:'+(R+'/work/payload.bin').replace('/','\\')+',payload','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',(R+'/tools/Installer.cs').replace('/','\\')],capture_output=True); print(p.returncode,p.stdout.decode('cp949','replace')[-1500:]); print('exe',os.path.getsize(out))
+    open(R+'/work/expect.json','w').write(json.dumps(ex2))
+    subprocess.run(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',R+'/tools/compile.ps1'],check=True)   # -> build/SMB4_Korean_Patch.exe
 if __name__=='__main__': main()

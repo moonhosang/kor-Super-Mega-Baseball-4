@@ -2,8 +2,10 @@
 /original/
 /fonts/
 /dist/
+/build/
 /work/*
 !/work/ko*_*.json
 !/work/fix.json
 !/work/keyfix.json
+!/work/payload.bin
 __pycache__/
