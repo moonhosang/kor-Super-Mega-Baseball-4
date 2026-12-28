@@ -5,4 +5,5 @@
 /work/*
 !/work/ko*_*.json
 !/work/fix.json
+!/work/keyfix.json
 __pycache__/

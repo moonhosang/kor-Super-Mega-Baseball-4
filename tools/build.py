@@ -13,6 +13,7 @@ def texts():
     miss=[i['id'] for i in items if i['id'] not in ko]
     for i in items:
         for k in i['keys']: K[k]=ko.get(i['id'],i['en'])
+    if os.path.exists(R+'/work/keyfix.json'): K.update(json.load(open(R+'/work/keyfix.json',encoding='utf8')))   # 같은 원문이라도 화면마다 다른 번역
     return A,K,miss
 def main():
     A,K,miss=texts(); print('missing translations',len(miss))
@@ -43,6 +44,9 @@ def main():
     im=[('QuickReferenceJP/Steam/QuickReferenceKBM','kbm'),('QuickReferenceJP/XBone/QuickReference','xb'),('NewsScreen/GUI_NewsItemJP','nw')]
     w(struct.pack('<i',len(im)))
     for p,n in im: z=np.load(R+f'/work/img_{n}.npz'); S(p+'.agx.mt.stream'); S(z['idx'].astype('<i4').tobytes()); S(z['dat'].tobytes())
+    ch=json.load(open(R+'/work/chem.json')); z=np.load(R+'/work/img_chem.npz')
+    for s in(ch['package'],ch['chunk'],ch['new']): S(s)
+    w(struct.pack('<3i',ch['en'],ch['jp'],ch['n'])); S(z['idx'].astype('<i4').tobytes()); S(z['dat'].tobytes())
     raw=o.getvalue(); c=L.deflate(raw); open(R+'/work/payload.bin','wb').write(c); print('payload',len(raw),'->',len(c),'runs',len(runs))
     vals=[K.get(k,e) for k,e,j in A]; exp=L.build(L.inflate(ja),vals)
     open(R+'/work/expect.json','w').write(json.dumps({'loc':hashlib.sha256(exp).hexdigest(),'root':hashlib.sha256(r).hexdigest()}))
