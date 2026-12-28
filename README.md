@@ -4,6 +4,13 @@ Super Mega Baseball 4 (Steam) 비공식 한국어 패치입니다.
 
 **[패치 내려받기 (v1.0)](https://github.com/moonhosang/kor-Super-Mega-Baseball-4/raw/main/SMB4_Korean_Patch_v1.0.zip)**
 
+## 게임 화면
+![메인 메뉴](images/game-1-main-menu.jpg)
+
+![도움말: 팀 케미](images/game-2-team-chemistry.jpg)
+
+![시즌 허브](images/game-3-season-hub.jpg)
+
 ## 설치
 > **설치한 뒤 Steam 언어를 꼭 "日本語(일본어)"로 바꾸세요.** 한국어를 게임의 일본어 자리에 넣기 때문에, 영어로 두면 그대로 영어로 나옵니다.
 
@@ -44,7 +51,7 @@ D3D12 폴더와 supermegabaseball 파일이 보이는 곳에 풀면 됩니다. `
 ## 알아두기
 - Steam 빌드 17068112 기준입니다. 버전이 다르면 파일을 바꾸지 않고 멈춥니다.
 - 설치와 복원은 파일 단위로 검증했지만, 게임 속 모든 화면을 확인하지는 못했습니다. 잘리거나 어색한 글자는 Issues에 스크린샷으로 알려 주세요.
-- 약관, 도움말 속 게임 화면 사진, PlayStation/Switch 패드 안내, 선수 이름은 영어로 나옵니다.
+- 약관, PlayStation/Switch 패드 안내, 선수 이름은 영어로 나옵니다. 도움말 속 게임 화면 사진은 영어나 일본어로 나옵니다.
 - 서명이 없는 프로그램이라 Windows SmartScreen 경고가 뜰 수 있습니다.
 - 게임 실행 파일은 수정하지 않습니다. 온라인 모드에서의 사용은 본인 판단에 따릅니다.
 
