@@ -63,7 +63,8 @@ class Patch{
 }
 class Win:Form{
   TextBox path=new TextBox();Label st=new Label();ProgressBar bar=new ProgressBar();Button ins=new Button(),res=new Button(),br=new Button();
-  static string Find(){var l=new List<string>();foreach(var k in new[]{@"HKEY_CURRENT_USER\Software\Valve\Steam|SteamPath",@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam|InstallPath"}){var s=k.Split('|');var v=Registry.GetValue(s[0],s[1],null) as string;if(v!=null)l.Add(v.Replace('/','\\'));}
+  static string Near(){try{var d=new FileInfo(System.Reflection.Assembly.GetExecutingAssembly().Location).Directory;for(;d!=null;d=d.Parent)if(Patch.Valid(d.FullName))return d.FullName;}catch(Exception){}return "";} // 게임 폴더(또는 그 하위 폴더)에 압축을 푼 경우
+  static string Find(){string near=Near();if(near!="")return near;var l=new List<string>();foreach(var k in new[]{@"HKEY_CURRENT_USER\Software\Valve\Steam|SteamPath",@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam|InstallPath"}){var s=k.Split('|');var v=Registry.GetValue(s[0],s[1],null) as string;if(v!=null)l.Add(v.Replace('/','\\'));}
     foreach(var s in l.ToArray()){string f=Path.Combine(s,"steamapps","libraryfolders.vdf");if(File.Exists(f))foreach(Match m in Regex.Matches(File.ReadAllText(f),"\"path\"\\s+\"([^\"]+)\""))l.Add(m.Groups[1].Value.Replace("\\\\","\\"));}
     l.Insert(0,"");foreach(var s in l){string g=s==""?AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'):Path.Combine(s,"steamapps","common","Super Mega Baseball 4");if(Patch.Valid(g))return g;}return "";}
   Win(){Text="Super Mega Baseball 4 한국어 패치 1.0";Font=new Font("맑은 고딕",9.5f);AutoScaleMode=AutoScaleMode.None;Font=new Font("맑은 고딕",15f,FontStyle.Regular,GraphicsUnit.Pixel);ClientSize=new Size(560,250);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
