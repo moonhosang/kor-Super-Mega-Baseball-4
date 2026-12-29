@@ -137,6 +137,6 @@ Windows에 들어 있는 C# 컴파일러를 쓰므로 설치할 것이 없습니
 ## 한국어 패치 목록
 - [Field of Glory II (필드 오브 글로리 2)](https://github.com/moonhosang/kor-Field-of-Glory-2)
 - [Field of Glory II: Medieval (필드 오브 글로리 2: 미디블)](https://github.com/moonhosang/kor-Field-of-Glory-2-Medieval)
-- [Sengoku Jidai (센고쿠 지다이)](https://github.com/moonhosang/kor-Sengoku-Jidai)
+- [Sengoku Jidai (전국시대 - 필드 오브 글로리)](https://github.com/moonhosang/kor-Sengoku-Jidai)
 - [Sonic Adventure DX (소닉 어드벤처 DX)](https://github.com/moonhosang/kor-Sonic-Adventure-DX)
 - [Super Mega Baseball 4 (슈퍼 메가 베이스볼 4)](https://github.com/moonhosang/kor-Super-Mega-Baseball-4)
