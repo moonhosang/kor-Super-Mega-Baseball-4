@@ -140,3 +140,5 @@ Windows에 들어 있는 C# 컴파일러를 쓰므로 설치할 것이 없습니
 - [Sengoku Jidai (전국시대 - 필드 오브 글로리)](https://github.com/moonhosang/kor-Sengoku-Jidai)
 - [Sonic Adventure DX (소닉 어드벤처 DX)](https://github.com/moonhosang/kor-Sonic-Adventure-DX)
 - [Super Mega Baseball 4 (슈퍼 메가 베이스볼 4)](https://github.com/moonhosang/kor-Super-Mega-Baseball-4)
+- [Wizardry 8 (위저드리 8)](https://github.com/moonhosang/kor-Wizardry-8)
+- [Stranger of Sword City (스트레인저 오브 소드 시티)](https://github.com/moonhosang/kor-Stranger-of-Sword-City)
