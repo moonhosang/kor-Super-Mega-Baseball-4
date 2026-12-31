@@ -143,3 +143,4 @@ Windows에 들어 있는 C# 컴파일러를 쓰므로 설치할 것이 없습니
 - [Wizardry 8 (위저드리 8)](https://github.com/moonhosang/kor-Wizardry-8)
 - [Stranger of Sword City (스트레인저 오브 소드 시티)](https://github.com/moonhosang/kor-Stranger-of-Sword-City)
 - [Mordheim: City of the Damned (모드하임: 저주받은 자들의 도시)](https://github.com/moonhosang/kor-Mordheim)
+- [METAL GEAR SOLID V: THE PHANTOM PAIN (메탈기어 솔리드 V: 더 팬텀 페인)](https://github.com/moonhosang/kor-Metal-Gear-Solid-V)
