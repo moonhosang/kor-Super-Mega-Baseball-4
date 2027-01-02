@@ -147,3 +147,4 @@ Windows에 들어 있는 C# 컴파일러를 쓰므로 설치할 것이 없습니
 - [Warhammer: Vermintide 2 (워해머: 버민타이드 2)](https://github.com/moonhosang/kor-Warhammer-Vermintide-2)
 - [Heroes of Might & Magic III - HD Edition (히어로즈 오브 마이트 앤 매직 3 HD)](https://github.com/moonhosang/kor-Heroes-3-HD)
 - [Mary Skelter Finale (신옥탑 메리스켈터 Finale)](https://github.com/moonhosang/kor-Mary-Skelter-Finale)
+- [XenoShyft (제노쉬프트)](https://github.com/moonhosang/kor-XenoShyft)
